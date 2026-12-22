@@ -1,4 +1,5 @@
 """Kiểm thử ĐT12. Lưu ý: chạy test sẽ dựng lại PKI (phải import lại Root CA)."""
+import os
 import socket
 import ssl
 import subprocess
@@ -8,6 +9,7 @@ import unittest
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
+os.environ["PYTHONUTF8"] = "1"
 PKI = BASE / "data/demo_keys/pki/intermediate"
 CHAIN = str(PKI / "certs/ca-chain.cert.pem")
 
