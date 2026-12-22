@@ -2,7 +2,7 @@
 default_ca = CA_intermediate
 
 [ CA_root ]
-dir               = ./pki/root
+dir               = ./data/demo_keys/pki/root
 certs             = $dir/certs
 crl_dir           = $dir/crl
 new_certs_dir     = $dir/newcerts
@@ -15,7 +15,7 @@ policy            = policy_loose
 default_days      = 3650
 
 [ CA_intermediate ]
-dir               = ./pki/intermediate
+dir               = ./data/demo_keys/pki/intermediate
 certs             = $dir/certs
 crl_dir           = $dir/crl
 new_certs_dir     = $dir/newcerts

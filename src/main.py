@@ -36,7 +36,7 @@ def run_openssl(args: list[str], cwd: Path, extra_env: dict[str, str] | None = N
 def init_ca_structure(base_dir: Path) -> None:
     """Khởi tạo cấu trúc thư mục và cơ sở dữ liệu cho Root CA và Intermediate CA."""
     for ca_name in ("root", "intermediate"):
-        ca_dir = base_dir / "pki" / ca_name
+        ca_dir = base_dir / "data" / "demo_keys" / "pki" / ca_name
         for sub in ("certs", "crl", "newcerts", "private"):
             (ca_dir / sub).mkdir(parents=True, exist_ok=True)
         (ca_dir / "index.txt").write_text("", encoding="utf-8")
@@ -47,10 +47,13 @@ def init_ca_structure(base_dir: Path) -> None:
 
 def setup_pki_and_server_cert(base_dir: Path) -> None:
     """Dựng Root CA, Intermediate CA, cấp chứng chỉ X.509 cho web và xuất CRL ban đầu."""
-    pki_dir = base_dir / "pki"
+    pki_dir = base_dir / "data" / "demo_keys" / "pki"
     if pki_dir.exists():
         shutil.rmtree(pki_dir)
     init_ca_structure(base_dir)
+    (base_dir / "data/demo_keys/CHI_DUNG_DE_DEMO.txt").write_text(
+        "Khoa, mat khau va chung chi trong thu muc nay chi dung de demo.\n", encoding="utf-8"
+    )
 
     cnf = "scripts/openssl_pki.cnf"
     root_pass = generate_ephemeral_passphrase()
@@ -58,17 +61,17 @@ def setup_pki_and_server_cert(base_dir: Path) -> None:
 
     # 1. Tạo Root CA (khóa mã hóa AES-256 bằng passphrase sinh ngẫu nhiên)
     run_openssl(
-        ["genrsa", "-aes256", "-passout", "env:CA_PASS", "-out", "pki/root/private/root.key.pem", "4096"],
+        ["genrsa", "-aes256", "-passout", "env:CA_PASS", "-out", "data/demo_keys/pki/root/private/root.key.pem", "4096"],
         base_dir,
         {"CA_PASS": root_pass},
     )
     run_openssl(
         [
-            "req", "-config", cnf, "-key", "pki/root/private/root.key.pem",
+            "req", "-config", cnf, "-key", "data/demo_keys/pki/root/private/root.key.pem",
             "-passin", "env:CA_PASS", "-new", "-x509", "-days", "3650",
             "-sha256", "-extensions", "v3_root_ca",
             "-subj", "/C=VN/O=Nhom9-PKI/CN=Nhom9 Root CA",
-            "-out", "pki/root/certs/root.cert.pem",
+            "-out", "data/demo_keys/pki/root/certs/root.cert.pem",
         ],
         base_dir,
         {"CA_PASS": root_pass},
@@ -76,17 +79,17 @@ def setup_pki_and_server_cert(base_dir: Path) -> None:
 
     # 2. Tạo Intermediate CA và ký bởi Root CA
     run_openssl(
-        ["genrsa", "-aes256", "-passout", "env:CA_PASS", "-out", "pki/intermediate/private/intermediate.key.pem", "4096"],
+        ["genrsa", "-aes256", "-passout", "env:CA_PASS", "-out", "data/demo_keys/pki/intermediate/private/intermediate.key.pem", "4096"],
         base_dir,
         {"CA_PASS": inter_pass},
     )
     run_openssl(
         [
             "req", "-config", cnf, "-new", "-sha256",
-            "-key", "pki/intermediate/private/intermediate.key.pem",
+            "-key", "data/demo_keys/pki/intermediate/private/intermediate.key.pem",
             "-passin", "env:CA_PASS",
             "-subj", "/C=VN/O=Nhom9-PKI/CN=Nhom9 Intermediate CA",
-            "-out", "pki/intermediate/intermediate.csr.pem",
+            "-out", "data/demo_keys/pki/intermediate/intermediate.csr.pem",
         ],
         base_dir,
         {"CA_PASS": inter_pass},
@@ -96,8 +99,8 @@ def setup_pki_and_server_cert(base_dir: Path) -> None:
             "ca", "-batch", "-config", cnf, "-name", "CA_root",
             "-extensions", "v3_intermediate_ca", "-days", "1825", "-notext", "-md", "sha256",
             "-passin", "env:CA_PASS",
-            "-in", "pki/intermediate/intermediate.csr.pem",
-            "-out", "pki/intermediate/certs/intermediate.cert.pem",
+            "-in", "data/demo_keys/pki/intermediate/intermediate.csr.pem",
+            "-out", "data/demo_keys/pki/intermediate/certs/intermediate.cert.pem",
         ],
         base_dir,
         {"CA_PASS": root_pass},
@@ -105,19 +108,19 @@ def setup_pki_and_server_cert(base_dir: Path) -> None:
 
     # Tạo chuỗi chứng chỉ (Certificate Chain)
     chain_content = (
-        (base_dir / "pki/intermediate/certs/intermediate.cert.pem").read_text(encoding="utf-8")
-        + (base_dir / "pki/root/certs/root.cert.pem").read_text(encoding="utf-8")
+        (base_dir / "data/demo_keys/pki/intermediate/certs/intermediate.cert.pem").read_text(encoding="utf-8")
+        + (base_dir / "data/demo_keys/pki/root/certs/root.cert.pem").read_text(encoding="utf-8")
     )
-    (base_dir / "pki/intermediate/certs/ca-chain.cert.pem").write_text(chain_content, encoding="utf-8")
+    (base_dir / "data/demo_keys/pki/intermediate/certs/ca-chain.cert.pem").write_text(chain_content, encoding="utf-8")
 
     # 3. Cấp chứng chỉ X.509 cho máy chủ web nội bộ (localhost)
-    run_openssl(["genrsa", "-out", "pki/intermediate/private/localhost.key.pem", "2048"], base_dir)
+    run_openssl(["genrsa", "-out", "data/demo_keys/pki/intermediate/private/localhost.key.pem", "2048"], base_dir)
     run_openssl(
         [
             "req", "-config", cnf, "-new", "-sha256",
-            "-key", "pki/intermediate/private/localhost.key.pem",
+            "-key", "data/demo_keys/pki/intermediate/private/localhost.key.pem",
             "-subj", "/C=VN/O=Nhom9-PKI/CN=localhost",
-            "-out", "pki/intermediate/localhost.csr.pem",
+            "-out", "data/demo_keys/pki/intermediate/localhost.csr.pem",
         ],
         base_dir,
     )
@@ -126,8 +129,8 @@ def setup_pki_and_server_cert(base_dir: Path) -> None:
             "ca", "-batch", "-config", cnf, "-name", "CA_intermediate",
             "-extensions", "v3_server_cert", "-days", "365", "-notext", "-md", "sha256",
             "-passin", "env:CA_PASS",
-            "-in", "pki/intermediate/localhost.csr.pem",
-            "-out", "pki/intermediate/certs/localhost.cert.pem",
+            "-in", "data/demo_keys/pki/intermediate/localhost.csr.pem",
+            "-out", "data/demo_keys/pki/intermediate/certs/localhost.cert.pem",
         ],
         base_dir,
         {"CA_PASS": inter_pass},
@@ -135,21 +138,21 @@ def setup_pki_and_server_cert(base_dir: Path) -> None:
 
     # Tạo bundle fullchain cho web server và xuất CRL ban đầu (chưa thu hồi)
     fullchain = (
-        (base_dir / "pki/intermediate/certs/localhost.cert.pem").read_text(encoding="utf-8")
+        (base_dir / "data/demo_keys/pki/intermediate/certs/localhost.cert.pem").read_text(encoding="utf-8")
         + chain_content
     )
-    (base_dir / "pki/intermediate/certs/localhost.fullchain.pem").write_text(fullchain, encoding="utf-8")
+    (base_dir / "data/demo_keys/pki/intermediate/certs/localhost.fullchain.pem").write_text(fullchain, encoding="utf-8")
 
     run_openssl(
         [
             "ca", "-config", cnf, "-name", "CA_intermediate", "-gencrl",
-            "-passin", "env:CA_PASS", "-out", "pki/intermediate/crl/intermediate.crl.pem",
+            "-passin", "env:CA_PASS", "-out", "data/demo_keys/pki/intermediate/crl/intermediate.crl.pem",
         ],
         base_dir,
         {"CA_PASS": inter_pass},
     )
     # Lưu lại passphrase trong file tạm quyền hạn chế chỉ dùng cho lệnh demo thu hồi của nhóm
-    (base_dir / "pki/intermediate/private/.inter_pass").write_text(inter_pass, encoding="utf-8")
+    (base_dir / "data/demo_keys/pki/intermediate/private/.inter_pass").write_text(inter_pass, encoding="utf-8")
 
     # Tạo trang web nội bộ mẫu
     web_dir = base_dir / "web"
@@ -163,7 +166,7 @@ def setup_pki_and_server_cert(base_dir: Path) -> None:
 def revoke_server_cert(base_dir: Path) -> None:
     """Thu hồi chứng chỉ máy chủ web và cập nhật danh sách thu hồi CRL."""
     cnf = "scripts/openssl_pki.cnf"
-    pass_file = base_dir / "pki/intermediate/private/.inter_pass"
+    pass_file = base_dir / "data/demo_keys/pki/intermediate/private/.inter_pass"
     if not pass_file.exists():
         raise FileNotFoundError("Chưa khởi tạo PKI. Hãy chạy './run.sh setup' trước.")
 
@@ -171,7 +174,7 @@ def revoke_server_cert(base_dir: Path) -> None:
     run_openssl(
         [
             "ca", "-config", cnf, "-name", "CA_intermediate",
-            "-revoke", "pki/intermediate/certs/localhost.cert.pem",
+            "-revoke", "data/demo_keys/pki/intermediate/certs/localhost.cert.pem",
             "-passin", "env:CA_PASS",
         ],
         base_dir,
@@ -180,7 +183,7 @@ def revoke_server_cert(base_dir: Path) -> None:
     run_openssl(
         [
             "ca", "-config", cnf, "-name", "CA_intermediate", "-gencrl",
-            "-passin", "env:CA_PASS", "-out", "pki/intermediate/crl/intermediate.crl.pem",
+            "-passin", "env:CA_PASS", "-out", "data/demo_keys/pki/intermediate/crl/intermediate.crl.pem",
         ],
         base_dir,
         {"CA_PASS": inter_pass},
@@ -192,9 +195,9 @@ def verify_cert_status(base_dir: Path) -> None:
     result = subprocess.run(
         [
             "openssl", "verify", "-crl_check",
-            "-CAfile", "pki/intermediate/certs/ca-chain.cert.pem",
-            "-CRLfile", "pki/intermediate/crl/intermediate.crl.pem",
-            "pki/intermediate/certs/localhost.cert.pem",
+            "-CAfile", "data/demo_keys/pki/intermediate/certs/ca-chain.cert.pem",
+            "-CRLfile", "data/demo_keys/pki/intermediate/crl/intermediate.crl.pem",
+            "data/demo_keys/pki/intermediate/certs/localhost.cert.pem",
         ],
         cwd=str(base_dir),
         capture_output=True,
@@ -207,8 +210,8 @@ def verify_cert_status(base_dir: Path) -> None:
 
 def serve_https(base_dir: Path, port: int = 8443) -> None:
     """Khởi chạy máy chủ HTTPS nội bộ tại https://localhost:8443."""
-    cert_file = base_dir / "pki/intermediate/certs/localhost.fullchain.pem"
-    key_file = base_dir / "pki/intermediate/private/localhost.key.pem"
+    cert_file = base_dir / "data/demo_keys/pki/intermediate/certs/localhost.fullchain.pem"
+    key_file = base_dir / "data/demo_keys/pki/intermediate/private/localhost.key.pem"
     if not cert_file.exists() or not key_file.exists():
         raise FileNotFoundError("Thiếu chứng chỉ HTTPS. Hãy chạy './run.sh setup' trước.")
 
@@ -227,7 +230,7 @@ def serve_https(base_dir: Path, port: int = 8443) -> None:
 def main() -> int:
     """Điểm vào chính điều phối toàn bộ kịch bản PKI & HTTPS."""
     command = sys.argv[1] if len(sys.argv) > 1 else "all"
-    base_dir = Path(__file__).resolve().parent
+    base_dir = Path(__file__).resolve().parent.parent
 
     try:
         if command == "setup":

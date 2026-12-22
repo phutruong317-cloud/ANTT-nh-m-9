@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-python3 main.py "$@"
+cd "$(dirname "$0")"
+PY=$(command -v python || command -v python3)
+"$PY" src/main.py "$@"

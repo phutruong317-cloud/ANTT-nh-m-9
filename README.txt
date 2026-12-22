@@ -18,12 +18,19 @@ Lệnh này tự động:
   ./run.sh setup
 - Bước 2 - Chạy máy chủ HTTPS nội bộ để chụp ảnh chuỗi chứng chỉ & quay video trước thu hồi:
   ./run.sh serve
-  (Import tệp pki/root/certs/root.cert.pem vào Trusted Root Certification Authorities của trình duyệt/Windows để thấy biểu tượng ổ khóa xanh hợp lệ, sau đó truy cập https://localhost:8443).
+  (Import tệp data/demo_keys/pki/root/certs/root.cert.pem vào Trusted Root Certification Authorities của trình duyệt/Windows để thấy biểu tượng ổ khóa xanh hợp lệ, sau đó truy cập https://localhost:8443).
 - Bước 3 - Thu hồi chứng chỉ bằng CRL và kiểm chứng lại:
   ./run.sh revoke
   ./run.sh verify
 
-4. Thành phần minh chứng đính kèm trong gói nộp
-- Mã nguồn & cấu hình: main.py, run.sh, scripts/openssl_pki.cnf, README.txt
-- Thư mục pki/: Chứa Root CA, Intermediate CA, chứng chỉ X.509 và tệp CRL
-- Thư mục evidence/: Chứa ảnh chụp chuỗi chứng chỉ và video demo truy cập trước/sau khi thu hồi
+4. Phiên bản, đầu vào và đầu ra
+- Hệ điều hành đã chạy:  Windows 11 + Git Bash
+- Python : 3.13.15;  OpenSSL : 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026)
+- Thư viện: chỉ dùng thư viện chuẩn của Python
+- Đầu vào: scripts/openssl_pki.cnf
+- Đầu ra: data/demo_keys/pki/ (khóa, chứng chỉ, CRL, chỉ dùng để demo), web/index.html
+- Chạy bằng Python: python src/main.py
+- Kiểm thử: python tests/test_pki.py
+- Docker (sau khi đã chạy setup): docker compose up, mở https://localhost:8443
+
+5. Video demo: [dán link nếu không nộp kèm video_demo.mp4]
