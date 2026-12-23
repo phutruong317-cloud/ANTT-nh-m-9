@@ -33,4 +33,4 @@ Lệnh này tự động:
 - Kiểm thử: python tests/test_pki.py
 - Docker (sau khi đã chạy setup): docker compose up, mở https://localhost:8443
 
-5. Video demo: [dán link nếu không nộp kèm video_demo.mp4]
+5. Video demo: https://drive.google.com/file/d/1sz8XTERaDLzRcCXzD31Slwx9Luj8j-04/view
